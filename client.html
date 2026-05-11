@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>NexControl — Client</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+–bg: #080c10;
+–surface: #0f1520;
+–surface2: #161e2e;
+–border: #1e2d45;
+–accent: #00e5ff;
+–green: #00ff88;
+–red: #ff3d5a;
+–orange: #ff9500;
+–text: #e8f0fe;
+–muted: #4a6080;
+–font-display: ‘Syne’, sans-serif;
+–font-mono: ‘Space Mono’, monospace;
+}
+
+body {
+background: var(–bg);
+color: var(–text);
+font-family: var(–font-display);
+min-height: 100vh;
+display: flex;
+flex-direction: column;
+align-items: center;
+justify-content: center;
+padding: 24px;
+overflow: hidden;
+}
+
+body::before {
+content: ‘’;
+position: fixed;
+inset: 0;
+background-image:
+linear-gradient(rgba(0,229,255,0.03) 1px, transparent 1px),
+linear-gradient(90deg, rgba(0,229,255,0.03) 1px, transparent 1px);
+background-size: 40px 40px;
+pointer-events: none;
+}
+
+.blob {
+position: fixed;
+border-radius: 50%;
+filter: blur(100px);
+opacity: 0.15;
+pointer-events: none;
+}
+.blob-1 { width: 400px; height: 400px; background: #00e5ff; top: -150px; right: -150px; }
+.blob-2 { width: 300px; height: 300px; background: #7b2fff; bottom: -100px; left: -100px; }
+
+.card {
+position: relative;
+z-index: 1;
+background: var(–surface);
+border: 1px solid var(–border);
+border-radius: 24px;
+padding: 36px 32px;
+width: 100%;
+max-width: 400px;
+display: flex;
+flex-direction: column;
+gap: 24px;
+animation: cardIn 0.5s ease;
+}
+@keyframes cardIn {
+from { opacity: 0; transform: translateY(30px) scale(0.97); }
+to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.logo {
+display: flex;
+align-items: center;
+gap: 10px;
+font-size: 20px;
+font-weight: 800;
+}
+.logo-dot {
+width: 10px; height: 10px;
+background: var(–accent);
+border-radius: 50%;
+box-shadow: 0 0 12px var(–accent);
+animation: pulse 2s infinite;
+}
+@keyframes pulse {
+0%,100% { opacity: 1; transform: scale(1); }
+50% { opacity: 0.5; transform: scale(0.8); }
+}
+
+.device-info-header {
+display: flex;
+flex-direction: column;
+gap: 6px;
+padding-bottom: 20px;
+border-bottom: 1px solid var(–border);
+}
+.device-info-header h2 { font-size: 22px; font-weight: 800; }
+.device-id { font-family: var(–font-mono); font-size: 11px; color: var(–muted); }
+
+/* Status panel */
+.status-panel {
+background: var(–surface2);
+border: 1px solid var(–border);
+border-radius: 14px;
+padding: 20px;
+display: flex;
+flex-direction: column;
+gap: 14px;
+}
+
+.status-row {
+display: flex;
+align-items: center;
+justify-content: space-between;
+}
+.status-label { font-family: var(–font-mono); font-size: 11px; color: var(–muted); letter-spacing: 1px; }
+.status-value {
+font-family: var(–font-mono);
+font-size: 12px;
+display: flex;
+align-items: center;
+gap: 6px;
+}
+.dot {
+width: 7px; height: 7px; border-radius: 50%;
+}
+.dot-green { background: var(–green); box-shadow: 0 0 8px var(–green); animation: pulse 2s infinite; }
+.dot-orange { background: var(–orange); box-shadow: 0 0 8px var(–orange); }
+.dot-red { background: var(–red); }
+.dot-grey { background: var(–muted); }
+
+/* Big status display */
+.main-status {
+display: flex;
+flex-direction: column;
+align-items: center;
+gap: 12px;
+padding: 20px 0;
+}
+
+.status-circle {
+width: 80px; height: 80px;
+border-radius: 50%;
+border: 2px solid var(–border);
+display: flex;
+align-items: center;
+justify-content: center;
+font-size: 32px;
+position: relative;
+transition: all 0.4s;
+}
+.status-circle.streaming {
+border-color: var(–green);
+box-shadow: 0 0 30px rgba(0,255,136,0.3);
+}
+.status-circle.waiting {
+border-color: var(–accent);
+box-shadow: 0 0 20px rgba(0,229,255,0.2);
+animation: spin-border 3s linear infinite;
+}
+@keyframes spin-border {
+0% { box-shadow: 0 0 20px rgba(0,229,255,0.2), 2px 0 0 var(–accent); }
+50% { box-shadow: 0 0 30px rgba(0,229,255,0.3), -2px 0 0 var(–accent); }
+100% { box-shadow: 0 0 20px rgba(0,229,255,0.2), 2px 0 0 var(–accent); }
+}
+
+.status-circle.error { border-color: var(–red); }
+
+.status-title { font-size: 18px; font-weight: 700; }
+.status-sub { font-family: var(–font-mono); font-size: 11px; color: var(–muted); text-align: center; }
+
+/* Buttons */
+.btn {
+width: 100%;
+padding: 14px 24px;
+border-radius: 12px;
+font-family: var(–font-display);
+font-size: 15px;
+font-weight: 700;
+cursor: pointer;
+transition: all 0.2s;
+border: none;
+display: flex;
+align-items: center;
+justify-content: center;
+gap: 8px;
+}
+.btn-primary {
+background: var(–accent);
+color: #000;
+}
+.btn-primary:hover { opacity: 0.9; transform: translateY(-1px); }
+.btn-primary:disabled { opacity: 0.4; transform: none; cursor: not-allowed; }
+
+.btn-danger {
+background: transparent;
+color: var(–red);
+border: 1px solid var(–red);
+}
+.btn-danger:hover { background: rgba(255,61,90,0.1); }
+
+/* Permission notice */
+.permission-notice {
+background: rgba(0,229,255,0.05);
+border: 1px solid rgba(0,229,255,0.2);
+border-radius: 10px;
+padding: 14px;
+font-size: 12px;
+color: var(–muted);
+line-height: 1.6;
+}
+.permission-notice strong { color: var(–accent); }
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-thumb { background: var(–border); border-radius: 4px; }
+
+/* Toast */
+.toast {
+position: fixed;
+bottom: 24px;
+left: 50%;
+transform: translateX(-50%);
+background: var(–surface);
+border: 1px solid var(–border);
+border-radius: 30px;
+padding: 10px 20px;
+font-size: 13px;
+font-family: var(–font-mono);
+z-index: 999;
+animation: toastIn 0.3s ease;
+white-space: nowrap;
+}
+@keyframes toastIn {
+from { opacity: 0; transform: translateX(-50%) translateY(20px); }
+to { opacity: 1; transform: translateX(-50%) translateY(0); }
+}
+</style>
+
+</head>
+<body>
+
+<div class="blob blob-1"></div>
+<div class="blob blob-2"></div>
+
+<div class="card">
+  <div class="logo">
+    <div class="logo-dot"></div>
+    NexControl
+  </div>
+
+  <div class="device-info-header">
+    <h2 id="deviceNameDisplay">Loading...</h2>
+    <div class="device-id" id="deviceIdDisplay">ID: —</div>
+  </div>
+
+  <div class="main-status">
+    <div class="status-circle waiting" id="statusCircle">📡</div>
+    <div class="status-title" id="statusTitle">Initializing...</div>
+    <div class="status-sub" id="statusSub">Setting up connection</div>
+  </div>
+
+  <div class="status-panel">
+    <div class="status-row">
+      <div class="status-label">SIGNAL SERVER</div>
+      <div class="status-value">
+        <div class="dot dot-grey" id="serverDot"></div>
+        <span id="serverStatusText">Connecting...</span>
+      </div>
+    </div>
+    <div class="status-row">
+      <div class="status-label">SCREEN SHARE</div>
+      <div class="status-value">
+        <div class="dot dot-grey" id="screenDot"></div>
+        <span id="screenStatusText">Not started</span>
+      </div>
+    </div>
+    <div class="status-row">
+      <div class="status-label">DASHBOARD</div>
+      <div class="status-value">
+        <div class="dot dot-grey" id="dashDot"></div>
+        <span id="dashStatusText">Waiting</span>
+      </div>
+    </div>
+    <div class="status-row">
+      <div class="status-label">WEBRTC</div>
+      <div class="status-value">
+        <div class="dot dot-grey" id="rtcDot"></div>
+        <span id="rtcStatusText">Idle</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="permission-notice">
+    When prompted, tap <strong>Allow</strong> to share your screen. Only your <strong>dashboard</strong> device can see it. You can stop anytime.
+  </div>
+
+  <button class="btn btn-primary" id="startBtn" onclick="startSharing()">
+    📡 Start Screen Share
+  </button>
+  <button class="btn btn-danger" id="stopBtn" onclick="stopSharing()" style="display:none;">
+    ⏹ Stop Sharing
+  </button>
+</div>
+
+<script>
+// =============================================
+// NexControl Client — Runs on device to control
+// =============================================
+
+// Parse URL params
+const params = new URLSearchParams(window.location.search);
+const deviceId = params.get('id') || 'dev-' + Math.random().toString(36).substr(2, 8);
+const deviceName = params.get('name') || 'My Device';
+const deviceType = params.get('type') || 'android';
+const serverUrl = params.get('server') || 'wss://nexcontrol-server-production.up.railway.app';
+
+// UI refs
+const statusCircle = document.getElementById('statusCircle');
+const statusTitle = document.getElementById('statusTitle');
+const statusSub = document.getElementById('statusSub');
+const startBtn = document.getElementById('startBtn');
+const stopBtn = document.getElementById('stopBtn');
+
+// State
+let ws = null;
+let peerConnection = null;
+let localStream = null;
+let dataChannel = null;
+let isSharing = false;
+
+// ── Init ──
+document.getElementById('deviceNameDisplay').textContent = deviceName;
+document.getElementById('deviceIdDisplay').textContent = 'ID: ' + deviceId;
+
+const iconMap = { android: '📱', iphone: '🍎', laptop: '💻', tablet: '📟' };
+statusCircle.textContent = iconMap[deviceType] || '📱';
+
+connectToServer();
+
+// ── Signal Server ──
+function connectToServer() {
+  setStatus('waiting', 'Connecting...', 'Reaching signal server');
+  updateDot('serverDot', 'orange', 'Connecting...');
+
+  ws = new WebSocket(serverUrl);
+
+  ws.onopen = () => {
+    updateDot('serverDot', 'green', 'Connected');
+    ws.send(JSON.stringify({
+      type: 'register',
+      role: 'client',
+      id: deviceId,
+      name: deviceName,
+      deviceType
+    }));
+    setStatus('waiting', 'Ready', 'Tap "Start Screen Share" below');
+    startBtn.disabled = false;
+  };
+
+  ws.onmessage = async (e) => {
+    const msg = JSON.parse(e.data);
+    await handleSignal(msg);
+  };
+
+  ws.onerror = () => {
+    updateDot('serverDot', 'red', 'Error');
+    setStatus('error', 'Connection Failed', 'Could not reach signal server');
+  };
+
+  ws.onclose = () => {
+    updateDot('serverDot', 'grey', 'Disconnected');
+    setStatus('error', 'Disconnected', 'Reconnecting in 3s...');
+    setTimeout(connectToServer, 3000);
+  };
+}
+
+// ── Signal handling ──
+async function handleSignal(msg) {
+  switch(msg.type) {
+    case 'offer':
+      updateDot('dashDot', 'green', 'Dashboard connected');
+      await handleOffer(msg.offer, msg.from);
+      break;
+    case 'ice-candidate':
+      if (peerConnection) await peerConnection.addIceCandidate(new RTCIceCandidate(msg.candidate));
+      break;
+    case 'input':
+      handleRemoteInput(msg);
+      break;
+    case 'ping':
+      ws.send(JSON.stringify({ type: 'pong', to: msg.from }));
+      break;
+  }
+}
+
+// ── Screen sharing ──
+async function startSharing() {
+  try {
+    startBtn.disabled = true;
+    setStatus('waiting', 'Requesting Permission...', 'Allow screen share when prompted');
+
+    // Capture screen (works on desktop browsers + Android Chrome)
+    localStream = await navigator.mediaDevices.getDisplayMedia({
+      video: { frameRate: { ideal: 30, max: 60 }, width: { ideal: 1920 }, height: { ideal: 1080 } },
+      audio: true
+    });
+
+    isSharing = true;
+    updateDot('screenDot', 'green', 'Sharing');
+    setStatus('streaming', 'Sharing Screen', 'Your dashboard can now see this device');
+    statusCircle.classList.remove('waiting');
+    statusCircle.classList.add('streaming');
+    startBtn.style.display = 'none';
+    stopBtn.style.display = 'flex';
+
+    // Register with signal server & wait for dashboard offer
+    if (ws && ws.readyState === WebSocket.OPEN) {
+      ws.send(JSON.stringify({
+        type: 'device-online',
+        device: { id: deviceId, name: deviceName, type: deviceType }
+      }));
+    }
+
+    // If we have a pending peer connection, add tracks
+    if (peerConnection) {
+      localStream.getTracks().forEach(track => peerConnection.addTrack(track, localStream));
+    }
+
+    // Handle user stopping share from browser UI
+    localStream.getVideoTracks()[0].onended = () => stopSharing();
+
+    showToast('✓ Screen sharing started');
+
+  } catch (err) {
+    startBtn.disabled = false;
+    if (err.name === 'NotAllowedError') {
+      setStatus('error', 'Permission Denied', 'You need to allow screen sharing');
+      showToast('Permission denied — please allow screen share');
+    } else if (err.name === 'NotSupportedError') {
+      setStatus('error', 'Not Supported', 'Try Chrome or Edge browser');
+      showToast('Screen share not supported in this browser');
+    } else {
+      setStatus('error', 'Error', err.message);
+    }
+  }
+}
+
+function stopSharing() {
+  isSharing = false;
+  if (localStream) { localStream.getTracks().forEach(t => t.stop()); localStream = null; }
+  if (peerConnection) { peerConnection.close(); peerConnection = null; }
+
+  updateDot('screenDot', 'grey', 'Stopped');
+  updateDot('rtcDot', 'grey', 'Idle');
+  updateDot('dashDot', 'grey', 'Disconnected');
+  statusCircle.classList.remove('streaming');
+  statusCircle.classList.add('waiting');
+  setStatus('waiting', 'Ready', 'Tap Start to share again');
+  startBtn.style.display = 'flex';
+  startBtn.disabled = false;
+  stopBtn.style.display = 'none';
+
+  if (ws && ws.readyState === WebSocket.OPEN) {
+    ws.send(JSON.stringify({ type: 'device-offline', deviceId }));
+  }
+
+  showToast('Screen sharing stopped');
+}
+
+// ── WebRTC ──
+async function handleOffer(offer, fromId) {
+  const config = {
+    iceServers: [
+      { urls: 'stun:stun.l.google.com:19302' },
+      { urls: 'stun:stun1.l.google.com:19302' }
+    ]
+  };
+
+  peerConnection = new RTCPeerConnection(config);
+  updateDot('rtcDot', 'orange', 'Connecting...');
+
+  // Add screen stream tracks
+  if (localStream) {
+    localStream.getTracks().forEach(track => peerConnection.addTrack(track, localStream));
+  }
+
+  peerConnection.onicecandidate = (e) => {
+    if (e.candidate && ws) {
+      ws.send(JSON.stringify({ type: 'ice-candidate', to: fromId, candidate: e.candidate }));
+    }
+  };
+
+  peerConnection.onconnectionstatechange = () => {
+    const state = peerConnection.connectionState;
+    if (state === 'connected') {
+      updateDot('rtcDot', 'green', 'Connected');
+      updateDot('dashDot', 'green', 'Live');
+      showToast('✓ Dashboard is watching');
+    } else if (state === 'disconnected' || state === 'failed') {
+      updateDot('rtcDot', 'red', state);
+      updateDot('dashDot', 'grey', 'Disconnected');
+    }
+  };
+
+  // Data channel for input events
+  peerConnection.ondatachannel = (e) => {
+    dataChannel = e.channel;
+    dataChannel.onmessage = (evt) => handleRemoteInput(JSON.parse(evt.data));
+  };
+
+  await peerConnection.setRemoteDescription(new RTCSessionDescription(offer));
+  const answer = await peerConnection.createAnswer();
+  await peerConnection.setLocalDescription(answer);
+
+  if (ws) {
+    ws.send(JSON.stringify({ type: 'answer', to: fromId, answer }));
+  }
+}
+
+// ── Remote input handling ──
+function handleRemoteInput(msg) {
+  // On mobile/desktop, simulate the input events
+  if (msg.action === 'click') {
+    const el = getElementAtPoint(parseFloat(msg.x), parseFloat(msg.y));
+    if (el) el.click();
+  }
+  // Key events, scroll, etc. can be added here
+}
+
+function getElementAtPoint(xRatio, yRatio) {
+  const x = window.innerWidth * xRatio;
+  const y = window.innerHeight * yRatio;
+  return document.elementFromPoint(x, y);
+}
+
+// ── UI helpers ──
+function setStatus(type, title, sub) {
+  statusTitle.textContent = title;
+  statusSub.textContent = sub;
+}
+
+function updateDot(id, color, text) {
+  const dot = document.getElementById(id);
+  const textEl = document.getElementById(id.replace('Dot', 'StatusText'))
+    || document.getElementById(id.replace('Dot', 'Text'));
+
+  dot.className = 'dot';
+  const colorMap = { green: 'dot-green', orange: 'dot-orange', red: 'dot-red', grey: 'dot-grey' };
+  dot.classList.add(colorMap[color] || 'dot-grey');
+
+  if (textEl) textEl.textContent = text;
+}
+
+// Fix text element IDs
+function updateDot(id, color, text) {
+  const dot = document.getElementById(id);
+  dot.className = 'dot';
+  const colorMap = { green: 'dot-green', orange: 'dot-orange', red: 'dot-red', grey: 'dot-grey' };
+  dot.classList.add(colorMap[color] || 'dot-grey');
+
+  // Map dot IDs to their text spans
+  const textIds = {
+    serverDot: 'serverStatusText',
+    screenDot: 'screenStatusText',
+    dashDot: 'dashStatusText',
+    rtcDot: 'rtcStatusText'
+  };
+  const textEl = document.getElementById(textIds[id]);
+  if (textEl) textEl.textContent = text;
+}
+
+function showToast(msg) {
+  const existing = document.querySelector('.toast');
+  if (existing) existing.remove();
+  const t = document.createElement('div');
+  t.className = 'toast';
+  t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(() => { t.style.opacity = '0'; t.style.transition = 'opacity 0.4s'; setTimeout(() => t.remove(), 400); }, 2500);
+}
+</script>
+
+</body>
+</html>
