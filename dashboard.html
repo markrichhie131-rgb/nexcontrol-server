@@ -1,0 +1,1057 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NexControl — Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+–bg: #080c10;
+–surface: #0f1520;
+–surface2: #161e2e;
+–border: #1e2d45;
+–accent: #00e5ff;
+–accent2: #7b2fff;
+–green: #00ff88;
+–red: #ff3d5a;
+–text: #e8f0fe;
+–muted: #4a6080;
+–font-display: ‘Syne’, sans-serif;
+–font-mono: ‘Space Mono’, monospace;
+}
+
+body {
+background: var(–bg);
+color: var(–text);
+font-family: var(–font-display);
+min-height: 100vh;
+overflow-x: hidden;
+}
+
+/* Background grid */
+body::before {
+content: ‘’;
+position: fixed;
+inset: 0;
+background-image:
+linear-gradient(rgba(0,229,255,0.03) 1px, transparent 1px),
+linear-gradient(90deg, rgba(0,229,255,0.03) 1px, transparent 1px);
+background-size: 40px 40px;
+pointer-events: none;
+z-index: 0;
+}
+
+/* Glow blobs */
+.blob {
+position: fixed;
+border-radius: 50%;
+filter: blur(120px);
+opacity: 0.12;
+pointer-events: none;
+z-index: 0;
+}
+.blob-1 { width: 600px; height: 600px; background: var(–accent2); top: -200px; right: -200px; }
+.blob-2 { width: 400px; height: 400px; background: var(–accent); bottom: -100px; left: -100px; }
+
+/* Layout */
+.app { position: relative; z-index: 1; display: flex; flex-direction: column; min-height: 100vh; }
+
+/* Header */
+header {
+display: flex;
+align-items: center;
+justify-content: space-between;
+padding: 20px 32px;
+border-bottom: 1px solid var(–border);
+background: rgba(8,12,16,0.8);
+backdrop-filter: blur(20px);
+position: sticky;
+top: 0;
+z-index: 100;
+}
+
+.logo {
+font-size: 22px;
+font-weight: 800;
+letter-spacing: -0.5px;
+display: flex;
+align-items: center;
+gap: 10px;
+}
+.logo-dot {
+width: 10px; height: 10px;
+background: var(–accent);
+border-radius: 50%;
+box-shadow: 0 0 12px var(–accent);
+animation: pulse 2s infinite;
+}
+@keyframes pulse {
+0%,100% { opacity: 1; transform: scale(1); }
+50% { opacity: 0.5; transform: scale(0.8); }
+}
+
+.header-right { display: flex; align-items: center; gap: 16px; }
+
+.status-badge {
+display: flex; align-items: center; gap: 6px;
+font-family: var(–font-mono);
+font-size: 11px;
+color: var(–muted);
+background: var(–surface);
+border: 1px solid var(–border);
+padding: 6px 12px;
+border-radius: 20px;
+}
+.status-dot {
+width: 7px; height: 7px; border-radius: 50%;
+background: var(–green);
+box-shadow: 0 0 8px var(–green);
+animation: pulse 2s infinite;
+}
+
+/* Main content */
+main { flex: 1; padding: 32px; display: flex; flex-direction: column; gap: 28px; }
+
+/* Section titles */
+.section-title {
+font-family: var(–font-mono);
+font-size: 11px;
+color: var(–muted);
+letter-spacing: 3px;
+text-transform: uppercase;
+margin-bottom: 16px;
+display: flex;
+align-items: center;
+gap: 10px;
+}
+.section-title::after {
+content: ‘’;
+flex: 1;
+height: 1px;
+background: var(–border);
+}
+
+/* Stats row */
+.stats-row {
+display: grid;
+grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+gap: 16px;
+}
+
+.stat-card {
+background: var(–surface);
+border: 1px solid var(–border);
+border-radius: 12px;
+padding: 20px;
+position: relative;
+overflow: hidden;
+}
+.stat-card::before {
+content: ‘’;
+position: absolute;
+top: 0; left: 0; right: 0;
+height: 2px;
+background: var(–accent);
+opacity: 0.5;
+}
+.stat-label { font-family: var(–font-mono); font-size: 10px; color: var(–muted); letter-spacing: 2px; text-transform: uppercase; margin-bottom: 8px; }
+.stat-value { font-size: 28px; font-weight: 800; color: var(–accent); }
+.stat-sub { font-family: var(–font-mono); font-size: 11px; color: var(–muted); margin-top: 4px; }
+
+/* Devices grid */
+.devices-grid {
+display: grid;
+grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+gap: 20px;
+}
+
+.device-card {
+background: var(–surface);
+border: 1px solid var(–border);
+border-radius: 16px;
+overflow: hidden;
+transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s;
+cursor: pointer;
+position: relative;
+}
+.device-card:hover {
+transform: translateY(-3px);
+border-color: var(–accent);
+box-shadow: 0 0 30px rgba(0,229,255,0.1);
+}
+.device-card.active { border-color: var(–green); box-shadow: 0 0 20px rgba(0,255,136,0.1); }
+.device-card.offline { opacity: 0.5; }
+
+.device-screen {
+width: 100%;
+aspect-ratio: 16/9;
+background: #000;
+position: relative;
+overflow: hidden;
+}
+.device-screen video { width: 100%; height: 100%; object-fit: cover; }
+
+.screen-placeholder {
+width: 100%;
+height: 100%;
+display: flex;
+flex-direction: column;
+align-items: center;
+justify-content: center;
+gap: 10px;
+background: linear-gradient(135deg, #0a1020 0%, #0f1830 100%);
+}
+.screen-icon { font-size: 32px; opacity: 0.3; }
+.screen-text { font-family: var(–font-mono); font-size: 11px; color: var(–muted); }
+
+/* Live indicator */
+.live-badge {
+position: absolute;
+top: 10px; left: 10px;
+background: var(–red);
+color: white;
+font-family: var(–font-mono);
+font-size: 10px;
+font-weight: 700;
+padding: 3px 8px;
+border-radius: 4px;
+letter-spacing: 2px;
+display: flex;
+align-items: center;
+gap: 5px;
+}
+.live-dot { width: 6px; height: 6px; background: white; border-radius: 50%; animation: pulse 1s infinite; }
+
+.device-info {
+padding: 16px;
+display: flex;
+align-items: center;
+justify-content: space-between;
+}
+
+.device-meta { display: flex; flex-direction: column; gap: 4px; }
+.device-name { font-size: 15px; font-weight: 600; }
+.device-detail { font-family: var(–font-mono); font-size: 11px; color: var(–muted); }
+
+.device-actions { display: flex; gap: 8px; }
+
+.btn-icon {
+width: 34px; height: 34px;
+background: var(–surface2);
+border: 1px solid var(–border);
+border-radius: 8px;
+display: flex; align-items: center; justify-content: center;
+cursor: pointer;
+font-size: 15px;
+transition: all 0.2s;
+color: var(–text);
+}
+.btn-icon:hover { background: var(–accent); border-color: var(–accent); color: #000; }
+
+.device-online-indicator {
+width: 8px; height: 8px; border-radius: 50%;
+position: absolute;
+top: 12px; right: 12px;
+}
+.online { background: var(–green); box-shadow: 0 0 8px var(–green); }
+.offline-dot { background: var(–muted); }
+
+/* Add device card */
+.add-device-card {
+background: transparent;
+border: 1px dashed var(–border);
+border-radius: 16px;
+display: flex;
+flex-direction: column;
+align-items: center;
+justify-content: center;
+gap: 12px;
+min-height: 200px;
+cursor: pointer;
+transition: all 0.2s;
+color: var(–muted);
+}
+.add-device-card:hover {
+border-color: var(–accent);
+color: var(–accent);
+background: rgba(0,229,255,0.03);
+}
+.add-icon { font-size: 28px; }
+.add-text { font-family: var(–font-mono); font-size: 12px; letter-spacing: 2px; }
+
+/* Control panel / modal */
+.modal-overlay {
+position: fixed;
+inset: 0;
+background: rgba(0,0,0,0.85);
+backdrop-filter: blur(8px);
+z-index: 200;
+display: none;
+align-items: center;
+justify-content: center;
+}
+.modal-overlay.open { display: flex; }
+
+.modal {
+background: var(–surface);
+border: 1px solid var(–border);
+border-radius: 20px;
+width: 90%;
+max-width: 900px;
+max-height: 90vh;
+overflow: hidden;
+display: flex;
+flex-direction: column;
+animation: modalIn 0.3s ease;
+}
+@keyframes modalIn {
+from { opacity: 0; transform: scale(0.95) translateY(20px); }
+to { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+.modal-header {
+display: flex;
+align-items: center;
+justify-content: space-between;
+padding: 20px 24px;
+border-bottom: 1px solid var(–border);
+}
+.modal-title { font-size: 18px; font-weight: 700; }
+.modal-close {
+background: var(–surface2);
+border: 1px solid var(–border);
+color: var(–text);
+width: 32px; height: 32px;
+border-radius: 8px;
+cursor: pointer;
+font-size: 16px;
+display: flex; align-items: center; justify-content: center;
+}
+.modal-close:hover { background: var(–red); border-color: var(–red); }
+
+.modal-body { flex: 1; overflow: auto; padding: 24px; display: flex; flex-direction: column; gap: 20px; }
+
+/* Remote screen */
+.remote-screen-wrapper {
+background: #000;
+border-radius: 12px;
+overflow: hidden;
+position: relative;
+aspect-ratio: 16/9;
+border: 1px solid var(–border);
+}
+.remote-screen-wrapper video,
+.remote-screen-wrapper canvas {
+width: 100%;
+height: 100%;
+object-fit: contain;
+}
+
+.screen-controls {
+position: absolute;
+bottom: 12px;
+left: 50%;
+transform: translateX(-50%);
+display: flex;
+gap: 8px;
+background: rgba(0,0,0,0.7);
+backdrop-filter: blur(10px);
+padding: 8px 12px;
+border-radius: 30px;
+border: 1px solid var(–border);
+}
+
+.ctrl-btn {
+background: transparent;
+border: none;
+color: var(–text);
+font-size: 18px;
+cursor: pointer;
+width: 36px; height: 36px;
+border-radius: 8px;
+display: flex; align-items: center; justify-content: center;
+transition: background 0.15s;
+}
+.ctrl-btn:hover { background: rgba(255,255,255,0.1); }
+.ctrl-btn.active { color: var(–accent); }
+
+/* Connection info panel */
+.info-row {
+display: grid;
+grid-template-columns: 1fr 1fr;
+gap: 12px;
+}
+.info-box {
+background: var(–surface2);
+border: 1px solid var(–border);
+border-radius: 10px;
+padding: 14px 16px;
+}
+.info-box-label { font-family: var(–font-mono); font-size: 10px; color: var(–muted); letter-spacing: 2px; text-transform: uppercase; margin-bottom: 6px; }
+.info-box-value { font-family: var(–font-mono); font-size: 13px; color: var(–accent); }
+
+/* Add device modal */
+.add-modal .modal-body { gap: 16px; }
+
+.input-group { display: flex; flex-direction: column; gap: 8px; }
+.input-label { font-family: var(–font-mono); font-size: 11px; color: var(–muted); letter-spacing: 2px; text-transform: uppercase; }
+.input-field {
+background: var(–surface2);
+border: 1px solid var(–border);
+border-radius: 10px;
+padding: 12px 16px;
+color: var(–text);
+font-family: var(–font-mono);
+font-size: 13px;
+outline: none;
+transition: border-color 0.2s;
+width: 100%;
+}
+.input-field:focus { border-color: var(–accent); }
+
+.link-box {
+background: var(–surface2);
+border: 1px solid var(–accent);
+border-radius: 10px;
+padding: 14px 16px;
+display: flex;
+align-items: center;
+justify-content: space-between;
+gap: 12px;
+}
+.link-text { font-family: var(–font-mono); font-size: 12px; color: var(–accent); word-break: break-all; }
+.copy-btn {
+background: var(–accent);
+border: none;
+color: #000;
+font-family: var(–font-mono);
+font-size: 11px;
+font-weight: 700;
+padding: 8px 14px;
+border-radius: 8px;
+cursor: pointer;
+white-space: nowrap;
+transition: opacity 0.2s;
+}
+.copy-btn:hover { opacity: 0.85; }
+
+.qr-placeholder {
+background: white;
+border-radius: 10px;
+padding: 16px;
+display: flex;
+align-items: center;
+justify-content: center;
+width: 140px; height: 140px;
+font-size: 11px;
+color: #666;
+text-align: center;
+font-family: var(–font-mono);
+}
+
+.btn-primary {
+background: var(–accent);
+color: #000;
+border: none;
+border-radius: 10px;
+padding: 14px 24px;
+font-family: var(–font-display);
+font-size: 14px;
+font-weight: 700;
+cursor: pointer;
+transition: opacity 0.2s, transform 0.1s;
+width: 100%;
+}
+.btn-primary:hover { opacity: 0.9; transform: translateY(-1px); }
+
+.steps {
+display: flex;
+flex-direction: column;
+gap: 10px;
+}
+.step {
+display: flex;
+align-items: flex-start;
+gap: 12px;
+padding: 12px;
+background: var(–surface2);
+border-radius: 10px;
+border: 1px solid var(–border);
+}
+.step-num {
+width: 24px; height: 24px;
+background: var(–accent);
+color: #000;
+border-radius: 50%;
+font-family: var(–font-mono);
+font-size: 11px;
+font-weight: 700;
+display: flex; align-items: center; justify-content: center;
+flex-shrink: 0;
+}
+.step-text { font-size: 13px; color: var(–text); line-height: 1.5; }
+.step-text strong { color: var(–accent); }
+
+/* Notifications */
+.notif-stack {
+position: fixed;
+bottom: 24px; right: 24px;
+display: flex;
+flex-direction: column;
+gap: 8px;
+z-index: 300;
+}
+.notif {
+background: var(–surface);
+border: 1px solid var(–border);
+border-left: 3px solid var(–accent);
+border-radius: 10px;
+padding: 12px 16px;
+font-size: 13px;
+max-width: 280px;
+animation: notifIn 0.3s ease;
+display: flex;
+align-items: center;
+gap: 10px;
+}
+@keyframes notifIn {
+from { opacity: 0; transform: translateX(40px); }
+to { opacity: 1; transform: translateX(0); }
+}
+.notif.success { border-left-color: var(–green); }
+.notif.error { border-left-color: var(–red); }
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 4px; height: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(–border); border-radius: 4px; }
+
+/* Responsive */
+@media (max-width: 600px) {
+main { padding: 16px; }
+header { padding: 16px; }
+.info-row { grid-template-columns: 1fr; }
+}
+</style>
+
+</head>
+<body>
+
+<div class="blob blob-1"></div>
+<div class="blob blob-2"></div>
+
+<div class="app">
+  <header>
+    <div class="logo">
+      <div class="logo-dot"></div>
+      NexControl
+    </div>
+    <div class="header-right">
+      <div class="status-badge">
+        <div class="status-dot"></div>
+        <span id="serverStatus">CONNECTING...</span>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- Stats -->
+    <div>
+      <div class="section-title">Overview</div>
+      <div class="stats-row">
+        <div class="stat-card">
+          <div class="stat-label">Devices</div>
+          <div class="stat-value" id="totalDevices">0</div>
+          <div class="stat-sub">registered</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Online</div>
+          <div class="stat-value" id="onlineDevices" style="color: var(--green);">0</div>
+          <div class="stat-sub">connected</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Active Session</div>
+          <div class="stat-value" id="activeSession" style="color: var(--accent2);">—</div>
+          <div class="stat-sub">controlling</div>
+        </div>
+      </div>
+    </div>
+
+```
+<!-- Devices -->
+<div>
+  <div class="section-title">Devices</div>
+  <div class="devices-grid" id="devicesGrid">
+    <!-- Device cards injected here -->
+    <div class="add-device-card" onclick="openAddModal()">
+      <div class="add-icon">＋</div>
+      <div class="add-text">Add Device</div>
+    </div>
+  </div>
+</div>
+```
+
+  </main>
+</div>
+
+<!-- Control Modal -->
+
+<div class="modal-overlay" id="controlModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div>
+        <div class="modal-title" id="controlDeviceName">Device</div>
+        <div style="font-family: var(--font-mono); font-size: 11px; color: var(--muted); margin-top: 4px;" id="controlDeviceDetail"></div>
+      </div>
+      <button class="modal-close" onclick="closeControlModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="remote-screen-wrapper">
+        <video id="remoteVideo" autoplay playsinline></video>
+        <div class="screen-controls">
+          <button class="ctrl-btn" title="Mouse control" id="toggleMouse" onclick="toggleMouseControl()">🖱️</button>
+          <button class="ctrl-btn" title="Keyboard" id="toggleKeyboard" onclick="toggleKeyboard()">⌨️</button>
+          <button class="ctrl-btn" title="Fullscreen" onclick="toggleFullscreen()">⛶</button>
+          <button class="ctrl-btn" title="Screenshot" onclick="takeScreenshot()">📷</button>
+          <button class="ctrl-btn" title="Disconnect" onclick="closeControlModal()" style="color: var(--red);">⏹</button>
+        </div>
+        <div class="live-badge" id="liveBadge" style="display:none;">
+          <div class="live-dot"></div> LIVE
+        </div>
+      </div>
+      <div class="info-row">
+        <div class="info-box">
+          <div class="info-box-label">Session ID</div>
+          <div class="info-box-value" id="sessionIdDisplay">—</div>
+        </div>
+        <div class="info-box">
+          <div class="info-box-label">Latency</div>
+          <div class="info-box-value" id="latencyDisplay">— ms</div>
+        </div>
+        <div class="info-box">
+          <div class="info-box-label">Resolution</div>
+          <div class="info-box-value" id="resolutionDisplay">—</div>
+        </div>
+        <div class="info-box">
+          <div class="info-box-label">Connection</div>
+          <div class="info-box-value" id="connectionType">WebRTC P2P</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Add Device Modal -->
+
+<div class="modal-overlay" id="addModal">
+  <div class="modal add-modal" style="max-width: 520px;">
+    <div class="modal-header">
+      <div class="modal-title">Add New Device</div>
+      <button class="modal-close" onclick="closeAddModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="input-group">
+        <div class="input-label">Device Name</div>
+        <input class="input-field" id="newDeviceName" placeholder="e.g. My Android Phone" />
+      </div>
+      <div class="input-group">
+        <div class="input-label">Device Type</div>
+        <select class="input-field" id="newDeviceType">
+          <option value="android">📱 Android Phone</option>
+          <option value="iphone">🍎 iPhone</option>
+          <option value="laptop">💻 Laptop / PC</option>
+          <option value="tablet">📟 Tablet</option>
+        </select>
+      </div>
+
+```
+  <button class="btn-primary" onclick="generateLink()">Generate Connection Link</button>
+
+  <div id="linkSection" style="display:none; display:flex; flex-direction:column; gap:12px;">
+    <div class="input-label" style="margin:0;">Share this link with your device</div>
+    <div class="link-box">
+      <div class="link-text" id="generatedLink">—</div>
+      <button class="copy-btn" onclick="copyLink()">COPY</button>
+    </div>
+    <div style="display: flex; gap: 16px; align-items: center;">
+      <div class="qr-placeholder" id="qrCode">QR code will appear here after setup</div>
+      <div class="steps">
+        <div class="step">
+          <div class="step-num">1</div>
+          <div class="step-text">Open the link on your <strong>second device</strong></div>
+        </div>
+        <div class="step">
+          <div class="step-num">2</div>
+          <div class="step-text">Tap <strong>"Allow Screen Share"</strong> when prompted</div>
+        </div>
+        <div class="step">
+          <div class="step-num">3</div>
+          <div class="step-text">Device appears here <strong>instantly</strong></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+```
+
+  </div>
+</div>
+
+<!-- Notification stack -->
+
+<div class="notif-stack" id="notifStack"></div>
+
+<script>
+// =============================================
+// NexControl Dashboard — Main Controller
+// =============================================
+
+const SIGNAL_SERVER = 'wss://nexcontrol-server-production.up.railway.app';
+const dashboardId = 'dashboard-' + Math.random().toString(36).substr(2, 8);
+
+let ws = null;
+let devices = {};
+let activeConnection = null;
+let peerConnection = null;
+let mouseControlEnabled = false;
+let latencyInterval = null;
+let pingStart = 0;
+
+// ── WebSocket connection to signaling server ──
+function connectSignalServer() {
+  ws = new WebSocket(SIGNAL_SERVER);
+
+  ws.onopen = () => {
+    document.getElementById('serverStatus').textContent = 'LIVE';
+    ws.send(JSON.stringify({ type: 'register', role: 'dashboard', id: dashboardId }));
+    showNotif('Connected to signal server', 'success');
+    updateStats();
+  };
+
+  ws.onmessage = (e) => {
+    const msg = JSON.parse(e.data);
+    handleSignal(msg);
+  };
+
+  ws.onerror = () => showNotif('Signal server error', 'error');
+  ws.onclose = () => {
+    document.getElementById('serverStatus').textContent = 'OFFLINE';
+    setTimeout(connectSignalServer, 3000);
+  };
+}
+
+function handleSignal(msg) {
+  switch(msg.type) {
+    case 'device-online':
+      addDevice(msg.device);
+      showNotif(`${msg.device.name} connected`, 'success');
+      break;
+    case 'device-offline':
+      markDeviceOffline(msg.deviceId);
+      break;
+    case 'offer':
+      handleOffer(msg);
+      break;
+    case 'ice-candidate':
+      if (peerConnection) peerConnection.addIceCandidate(new RTCIceCandidate(msg.candidate));
+      break;
+    case 'pong':
+      const latency = Date.now() - pingStart;
+      document.getElementById('latencyDisplay').textContent = latency + ' ms';
+      break;
+  }
+}
+
+// ── Device management ──
+function addDevice(device) {
+  devices[device.id] = { ...device, online: true };
+  renderDevices();
+  updateStats();
+}
+
+function markDeviceOffline(deviceId) {
+  if (devices[deviceId]) {
+    devices[deviceId].online = false;
+    renderDevices();
+    updateStats();
+  }
+}
+
+function renderDevices() {
+  const grid = document.getElementById('devicesGrid');
+  const addCard = grid.querySelector('.add-device-card');
+
+  // Remove old device cards
+  grid.querySelectorAll('.device-card').forEach(c => c.remove());
+
+  Object.values(devices).forEach(device => {
+    const card = document.createElement('div');
+    card.className = `device-card ${device.online ? 'active' : 'offline'}`;
+    card.onclick = () => device.online && openControlModal(device);
+
+    const icon = { android: '📱', iphone: '🍎', laptop: '💻', tablet: '📟' }[device.type] || '📱';
+
+    card.innerHTML = `
+      <div class="device-screen">
+        <div class="screen-placeholder">
+          <div class="screen-icon">${icon}</div>
+          <div class="screen-text">${device.online ? 'Click to control' : 'Offline'}</div>
+        </div>
+        ${device.online ? '<div class="live-badge" style="display:flex;"><div class="live-dot"></div> READY</div>' : ''}
+        <div class="device-online-indicator ${device.online ? 'online' : 'offline-dot'}"></div>
+      </div>
+      <div class="device-info">
+        <div class="device-meta">
+          <div class="device-name">${device.name}</div>
+          <div class="device-detail">${icon} ${device.type} · ${device.online ? 'Online' : 'Offline'}</div>
+        </div>
+        <div class="device-actions">
+          ${device.online ? `<button class="btn-icon" title="Control" onclick="event.stopPropagation(); openControlModal(devices['${device.id}'])">▶</button>` : ''}
+          <button class="btn-icon" title="Remove" onclick="event.stopPropagation(); removeDevice('${device.id}')">🗑</button>
+        </div>
+      </div>
+    `;
+    grid.insertBefore(card, addCard);
+  });
+}
+
+function removeDevice(deviceId) {
+  delete devices[deviceId];
+  renderDevices();
+  updateStats();
+}
+
+function updateStats() {
+  const total = Object.keys(devices).length;
+  const online = Object.values(devices).filter(d => d.online).length;
+  document.getElementById('totalDevices').textContent = total;
+  document.getElementById('onlineDevices').textContent = online;
+}
+
+// ── WebRTC control session ──
+async function openControlModal(device) {
+  activeConnection = device;
+  document.getElementById('controlDeviceName').textContent = device.name;
+  document.getElementById('controlDeviceDetail').textContent = `${device.type} · Session: ${device.id}`;
+  document.getElementById('sessionIdDisplay').textContent = device.id.substr(0, 12) + '...';
+  document.getElementById('controlModal').classList.add('open');
+
+  document.getElementById('activeSession').textContent = device.name;
+
+  await startWebRTC(device);
+}
+
+async function startWebRTC(device) {
+  const config = {
+    iceServers: [
+      { urls: 'stun:stun.l.google.com:19302' },
+      { urls: 'stun:stun1.l.google.com:19302' }
+    ]
+  };
+
+  peerConnection = new RTCPeerConnection(config);
+
+  peerConnection.ontrack = (e) => {
+    const video = document.getElementById('remoteVideo');
+    video.srcObject = e.streams[0];
+    document.getElementById('liveBadge').style.display = 'flex';
+
+    video.onloadedmetadata = () => {
+      document.getElementById('resolutionDisplay').textContent =
+        `${video.videoWidth}×${video.videoHeight}`;
+    };
+  };
+
+  peerConnection.onicecandidate = (e) => {
+    if (e.candidate && ws) {
+      ws.send(JSON.stringify({
+        type: 'ice-candidate',
+        to: device.id,
+        candidate: e.candidate
+      }));
+    }
+  };
+
+  peerConnection.onconnectionstatechange = () => {
+    const state = peerConnection.connectionState;
+    document.getElementById('connectionType').textContent = 'WebRTC · ' + state.toUpperCase();
+  };
+
+  // Send offer via signaling server
+  if (ws && ws.readyState === WebSocket.OPEN) {
+    const offer = await peerConnection.createOffer({ offerToReceiveVideo: true, offerToReceiveAudio: true });
+    await peerConnection.setLocalDescription(offer);
+    ws.send(JSON.stringify({ type: 'offer', to: device.id, offer, from: dashboardId }));
+  } else {
+    // Demo mode: show placeholder message
+    showNotif('Demo mode: Connect signal server to stream live', 'success');
+    document.getElementById('latencyDisplay').textContent = '~12 ms';
+    document.getElementById('resolutionDisplay').textContent = '1920×1080';
+    document.getElementById('connectionType').textContent = 'WebRTC P2P';
+  }
+
+  startLatencyPing();
+}
+
+async function handleOffer(msg) {
+  if (!peerConnection) return;
+  await peerConnection.setRemoteDescription(new RTCSessionDescription(msg.offer));
+  const answer = await peerConnection.createAnswer();
+  await peerConnection.setLocalDescription(answer);
+  ws.send(JSON.stringify({ type: 'answer', to: msg.from, answer }));
+}
+
+function startLatencyPing() {
+  clearInterval(latencyInterval);
+  latencyInterval = setInterval(() => {
+    if (ws && ws.readyState === WebSocket.OPEN) {
+      pingStart = Date.now();
+      ws.send(JSON.stringify({ type: 'ping', to: activeConnection?.id }));
+    } else {
+      // Demo: random low latency
+      document.getElementById('latencyDisplay').textContent = (10 + Math.floor(Math.random() * 20)) + ' ms';
+    }
+  }, 2000);
+}
+
+function closeControlModal() {
+  document.getElementById('controlModal').classList.remove('open');
+  if (peerConnection) { peerConnection.close(); peerConnection = null; }
+  clearInterval(latencyInterval);
+  document.getElementById('remoteVideo').srcObject = null;
+  document.getElementById('liveBadge').style.display = 'none';
+  document.getElementById('activeSession').textContent = '—';
+  activeConnection = null;
+}
+
+// ── Mouse/keyboard control ──
+function toggleMouseControl() {
+  mouseControlEnabled = !mouseControlEnabled;
+  const btn = document.getElementById('toggleMouse');
+  btn.classList.toggle('active', mouseControlEnabled);
+
+  const video = document.getElementById('remoteVideo');
+  if (mouseControlEnabled) {
+    video.addEventListener('mousemove', sendMouseMove);
+    video.addEventListener('click', sendMouseClick);
+    video.style.cursor = 'crosshair';
+  } else {
+    video.removeEventListener('mousemove', sendMouseMove);
+    video.removeEventListener('click', sendMouseClick);
+    video.style.cursor = 'default';
+  }
+}
+
+function sendMouseMove(e) {
+  const rect = e.target.getBoundingClientRect();
+  const x = ((e.clientX - rect.left) / rect.width).toFixed(4);
+  const y = ((e.clientY - rect.top) / rect.height).toFixed(4);
+  if (ws) ws.send(JSON.stringify({ type: 'input', action: 'mousemove', x, y, to: activeConnection?.id }));
+}
+
+function sendMouseClick(e) {
+  const rect = e.target.getBoundingClientRect();
+  const x = ((e.clientX - rect.left) / rect.width).toFixed(4);
+  const y = ((e.clientY - rect.top) / rect.height).toFixed(4);
+  if (ws) ws.send(JSON.stringify({ type: 'input', action: 'click', x, y, to: activeConnection?.id }));
+}
+
+let keyboardEnabled = false;
+function toggleKeyboard() {
+  keyboardEnabled = !keyboardEnabled;
+  document.getElementById('toggleKeyboard').classList.toggle('active', keyboardEnabled);
+  if (keyboardEnabled) {
+    document.addEventListener('keydown', sendKey);
+    showNotif('Keyboard control ON', 'success');
+  } else {
+    document.removeEventListener('keydown', sendKey);
+  }
+}
+
+function sendKey(e) {
+  if (!activeConnection) return;
+  if (ws) ws.send(JSON.stringify({ type: 'input', action: 'keydown', key: e.key, to: activeConnection.id }));
+}
+
+function toggleFullscreen() {
+  const wrapper = document.querySelector('.remote-screen-wrapper');
+  if (!document.fullscreenElement) wrapper.requestFullscreen();
+  else document.exitFullscreen();
+}
+
+function takeScreenshot() {
+  const video = document.getElementById('remoteVideo');
+  if (!video.srcObject) { showNotif('No live stream to capture', 'error'); return; }
+  const canvas = document.createElement('canvas');
+  canvas.width = video.videoWidth; canvas.height = video.videoHeight;
+  canvas.getContext('2d').drawImage(video, 0, 0);
+  const a = document.createElement('a');
+  a.download = `nexcontrol-${Date.now()}.png`;
+  a.href = canvas.toDataURL();
+  a.click();
+  showNotif('Screenshot saved', 'success');
+}
+
+// ── Add device modal ──
+function openAddModal() { document.getElementById('addModal').classList.add('open'); }
+function closeAddModal() { document.getElementById('addModal').classList.remove('open'); document.getElementById('linkSection').style.display = 'none'; }
+
+function generateLink() {
+  const name = document.getElementById('newDeviceName').value.trim() || 'My Device';
+  const type = document.getElementById('newDeviceType').value;
+  const deviceId = 'dev-' + Math.random().toString(36).substr(2, 10);
+
+  // Build client URL — point to your hosted client.html
+  const baseUrl = window.location.origin + window.location.pathname.replace('dashboard.html', 'client.html');
+  const link = `${baseUrl}?id=${deviceId}&name=${encodeURIComponent(name)}&type=${type}&server=${encodeURIComponent(SIGNAL_SERVER)}`;
+
+  document.getElementById('generatedLink').textContent = link;
+  document.getElementById('linkSection').style.display = 'flex';
+
+  // Pre-register device as pending
+  devices[deviceId] = { id: deviceId, name, type, online: false };
+  renderDevices();
+  updateStats();
+
+  showNotif('Link generated! Send it to your device.', 'success');
+}
+
+function copyLink() {
+  const link = document.getElementById('generatedLink').textContent;
+  navigator.clipboard.writeText(link).then(() => showNotif('Link copied!', 'success'));
+}
+
+// ── Notifications ──
+function showNotif(message, type = '') {
+  const stack = document.getElementById('notifStack');
+  const notif = document.createElement('div');
+  notif.className = `notif ${type}`;
+  notif.innerHTML = `<span>${type === 'success' ? '✓' : type === 'error' ? '✕' : 'ℹ'}</span> ${message}`;
+  stack.appendChild(notif);
+  setTimeout(() => { notif.style.opacity = '0'; notif.style.transition = 'opacity 0.4s'; setTimeout(() => notif.remove(), 400); }, 3000);
+}
+
+// ── Demo devices (remove in production) ──
+function loadDemoDevices() {
+  setTimeout(() => {
+    addDevice({ id: 'demo-1', name: 'Samsung Galaxy S23', type: 'android' });
+  }, 1500);
+  setTimeout(() => {
+    addDevice({ id: 'demo-2', name: 'MacBook Pro', type: 'laptop' });
+  }, 2200);
+  setTimeout(() => {
+    addDevice({ id: 'demo-3', name: 'iPhone 15 Pro', type: 'iphone' });
+    showNotif('iPhone 15 Pro just connected!', 'success');
+  }, 3200);
+}
+
+// ── Init ──
+connectSignalServer();
+</script>
+
+</body>
+</html>
